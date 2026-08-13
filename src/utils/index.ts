@@ -21,11 +21,11 @@ export function countMixed(text: string) {
 
 export function excerpt(markdown: string) {
   return markdown
-    .replace(/## \S+\n/g, '')
-    .replace(/> /g, '')
-    .replace(/```.*?```/gs, '[代码]。')
-    .replace(/!\[[^\]]*\]\(\S*\)/g, '[图片]。')
-    .replace(/\[([^\]]*)\]\(\S*\)/g, '$1')
-    .replace(/\s\s+/g, '')
+    .replace(/## \S+\n/g, '') // heading
+    .replace(/> /g, '') // blockquote
+    .replace(/```.*?```/gs, '[代码]。') // code block
+    .replace(/!\[[^\]]*\]\(\S*\)/g, '[图片]。') // img
+    .replace(/\[([^\]]*)\]\(\S*\)/g, '$1') // link
+    .replace(/\s\s+/g, '') // whitespace
     .slice(0, 140)
 }
