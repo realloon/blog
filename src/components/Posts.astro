@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content'
-import PostMeta from '../components/PostMeta.astro'
-import { excerpt } from '../utils'
+import { excerpt } from '@/utils'
+import PostMeta from './PostMeta.astro'
 
 const posts = await getCollection('blog')
 posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
