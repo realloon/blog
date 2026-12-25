@@ -12,7 +12,7 @@ posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
     posts.map(post => (
       <section>
         <a href={`/post/${post.id}`} data-astro-prefetch>
-          <h2>{post.data.title}</h2>
+          <h2 data-post-title={post.id}>{post.data.title}</h2>
           <p>{excerpt(post.body ?? '')}</p>
         </a>
         <PostMeta post={post} />
@@ -27,8 +27,8 @@ posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
     flex-direction: column;
     gap: 24px;
 
-    a:hover h2::after {
-      margin-inline-start: 8px;
+    a:hover h2:not([data-vt-active])::after {
+      transform: translateX(8px);
       opacity: 1;
     }
 
@@ -38,6 +38,7 @@ posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
       gap: 8px;
 
       h2 {
+        width: fit-content;
         font-size: 1.25rem;
         font-weight: bold;
         line-height: 1.5;
@@ -45,12 +46,19 @@ posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
 
         &::after {
           content: '»';
+          display: inline-block;
+          width: 0;
           font-size: 0.875em;
           vertical-align: top;
 
           transition: 0.2s;
-          margin-inline-start: 4px;
+          transform: translateX(4px);
           opacity: 0;
+        }
+
+        &[data-vt-active]::after {
+          opacity: 0;
+          transition: none;
         }
       }
 

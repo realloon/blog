@@ -58,7 +58,7 @@ export async function getStaticPaths() {
           <li><a href="/post">Posts</a></li>
         </ol>
       </nav>
-      <h1>{post.data.title}</h1>
+      <h1 data-post-title={post.id}>{post.data.title}</h1>
       <PostMeta post={post} history />
       {
         headings.length > 0 && (
@@ -101,6 +101,7 @@ export async function getStaticPaths() {
     margin-bottom: 1rem;
 
     h1 {
+      width: fit-content;
       font-size: 1.75rem;
       line-height: 1.25;
     }

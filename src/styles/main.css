@@ -1,5 +1,24 @@
 @import './article.css';
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(post-title) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(post-title),
+::view-transition-new(post-title) {
+  width: 100%;
+  height: auto;
+  inset-block: 0;
+  margin-block: auto;
+}
+
 :root {
   --color-font: light-dark(#1e1e1e, #e0e0e0);
   --color-page: light-dark(#fff, #181818);

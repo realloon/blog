@@ -33,6 +33,135 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site!).href
     {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonicalUrl} />
     <title>{title ? `${title} - realloon` : 'realloon'}</title>
+    <script is:inline>
+      ;(() => {
+        const POST_PATH_RE = /^\/post\/([^/]+)\/?$/
+        const LIST_PATHS = new Set(['/', '/post'])
+        const VT_STORAGE_KEY = 'vt-post-id'
+
+        const getPostId = url => {
+          if (!url) return null
+          const match = new URL(url).pathname.match(POST_PATH_RE)
+          return match ? decodeURIComponent(match[1]) : null
+        }
+
+        const isListPath = url => {
+          if (!url) return false
+          const pathname = new URL(url).pathname.replace(/\/+$/, '') || '/'
+          return LIST_PATHS.has(pathname)
+        }
+
+        const isInViewport = el => {
+          const rect = el.getBoundingClientRect()
+          return rect.bottom > 0 && rect.top < window.innerHeight
+        }
+
+        const clearTitleTransitions = () => {
+          for (const el of document.querySelectorAll('[data-vt-active]')) {
+            el.style.viewTransitionName = ''
+            delete el.dataset.vtActive
+          }
+        }
+
+        const findPostTitle = postId => {
+          for (const el of document.querySelectorAll('[data-post-title]')) {
+            if (el.dataset.postTitle === postId) return el
+          }
+          return null
+        }
+
+        const activateTitleTransition = (postId, viewTransition) => {
+          clearTitleTransitions()
+          const el = findPostTitle(postId)
+          if (!el || !isInViewport(el)) return false
+
+          el.style.viewTransitionName = 'post-title'
+          el.dataset.vtActive = ''
+          viewTransition.finished.finally(() => {
+            el.style.viewTransitionName = ''
+            delete el.dataset.vtActive
+          })
+          return true
+        }
+
+        const setStoredPostId = postId => {
+          try {
+            if (postId) {
+              sessionStorage.setItem(VT_STORAGE_KEY, postId)
+            } else {
+              sessionStorage.removeItem(VT_STORAGE_KEY)
+            }
+          } catch {}
+        }
+
+        const consumeStoredPostId = () => {
+          try {
+            const postId = sessionStorage.getItem(VT_STORAGE_KEY)
+            sessionStorage.removeItem(VT_STORAGE_KEY)
+            return { supported: true, postId }
+          } catch {
+            return { supported: false, postId: null }
+          }
+        }
+
+        window.addEventListener('pageswap', e => {
+          clearTitleTransitions()
+          if (!e.viewTransition || !e.activation) return
+          if (e.activation.navigationType === 'reload') {
+            setStoredPostId(null)
+            return
+          }
+
+          const fromUrl = e.activation.from?.url
+          const toUrl = e.activation.entry?.url
+          const fromPostId = getPostId(fromUrl)
+          const toPostId = getPostId(toUrl)
+
+          let activePostId = null
+          if (isListPath(fromUrl) && toPostId) {
+            activePostId = toPostId
+          } else if (fromPostId && isListPath(toUrl)) {
+            activePostId = fromPostId
+          }
+
+          if (activePostId && activateTitleTransition(activePostId, e.viewTransition)) {
+            setStoredPostId(activePostId)
+          } else {
+            setStoredPostId(null)
+          }
+        })
+
+        window.addEventListener('pagereveal', e => {
+          clearTitleTransitions()
+          const { supported, postId: storedPostId } = consumeStoredPostId()
+          if (!e.viewTransition) return
+
+          const activation = window.navigation?.activation
+          if (activation?.navigationType === 'reload') return
+
+          const fromUrl = activation?.from?.url
+          const toUrl = activation?.entry?.url ?? window.location.href
+          const toPostId = getPostId(toUrl)
+
+          if (toPostId) {
+            const shouldAnimate = supported
+              ? storedPostId === toPostId
+              : isListPath(fromUrl)
+            if (shouldAnimate) {
+              activateTitleTransition(toPostId, e.viewTransition)
+            }
+            return
+          }
+
+          if (isListPath(toUrl)) {
+            const fromPostId = supported ? storedPostId : getPostId(fromUrl)
+            if (fromPostId) {
+              activateTitleTransition(fromPostId, e.viewTransition)
+            }
+          }
+        })
+      })()
+    </script>
   </head>
   <body>
     <Header />
